@@ -1,0 +1,11 @@
+# August PresseSpiegel - robots.txt
+# Privacy-first: No tracking, no data collection
+
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: https://augustpressespiegel.de/sitemap.xml
+
+# Note: This website does not use cookies, trackers, or analytics.
+# All content is static HTML/CSS with no JavaScript tracking.
