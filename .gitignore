@@ -30,3 +30,28 @@ node_modules/
 # Temporary files
 *.tmp
 *.temp
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+.venv/
+ENV/
+.eggs/
+*.egg-info/
+*.egg
+
+# CMS Data
+data/database.db
+data/uploads/*
+!data/uploads/.gitkeep
+public/*
+!public/.gitkeep
+
+# IDE
+.mypy_cache/
+.pytest_cache/

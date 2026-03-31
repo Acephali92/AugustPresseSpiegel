@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Benutzer - August PresseSpiegel CMS</title>
+    <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- Header -->
+        <header class="admin-header">
+            <a href="/admin/" class="admin-logo">August PresseSpiegel CMS</a>
+            <div class="admin-user">
+                <span class="admin-user-name" id="user-name">-</span>
+                <a href="#" id="logout-btn" class="btn btn-secondary btn-sm">Abmelden</a>
+            </div>
+        </header>
+
+        <!-- Sidebar -->
+        <aside class="admin-sidebar">
+            <nav class="admin-nav">
+                <a href="/admin/" class="admin-nav-link">Dashboard</a>
+                <a href="/admin/articles/" class="admin-nav-link">Artikel</a>
+                <a href="/admin/media/" class="admin-nav-link">Medien</a>
+
+                <div class="admin-nav-section">
+                    <span class="admin-nav-section-title">Admin</span>
+                    <a href="/admin/users/" class="admin-nav-link active">Benutzer</a>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="admin-main">
+            <div id="alert-container"></div>
+
+            <div class="flex justify-between items-center mb-6">
+                <h1>Benutzer</h1>
+                <button id="add-user-btn" class="btn btn-primary">Neuer Benutzer</button>
+            </div>
+
+            <!-- Users Table -->
+            <div class="card">
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Benutzername</th>
+                                <th>E-Mail</th>
+                                <th>Anzeigename</th>
+                                <th>Rolle</th>
+                                <th>Status</th>
+                                <th>Erstellt</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-table">
+                            <tr><td colspan="7" class="loading"></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- User Modal -->
+    <div id="user-modal" class="hidden" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
+        <div class="card" style="max-width: 500px; width: 90%;">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="card-title" id="modal-title">Neuer Benutzer</h2>
+                <button onclick="closeModal()" class="btn btn-secondary btn-sm">Schließen</button>
+            </div>
+            <form id="user-form">
+                <input type="hidden" id="user-id">
+
+                <div class="form-group">
+                    <label class="form-label" for="modal-username">Benutzername *</label>
+                    <input type="text" id="modal-username" class="form-input" required minlength="3">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="modal-email">E-Mail *</label>
+                    <input type="email" id="modal-email" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="modal-display-name">Anzeigename</label>
+                    <input type="text" id="modal-display-name" class="form-input">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="modal-role">Rolle</label>
+                    <select id="modal-role" class="form-select">
+                        <option value="author">Autor</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="password-group">
+                    <label class="form-label" for="modal-password">Passwort *</label>
+                    <input type="password" id="modal-password" class="form-input" minlength="8">
+                    <p class="form-help">Mindestens 8 Zeichen</p>
+                </div>
+
+                <div class="form-group" id="active-group" style="display: none;">
+                    <label style="display: flex; align-items: center; gap: 0.5rem;">
+                        <input type="checkbox" id="modal-active" checked>
+                        <span>Aktiv</span>
+                    </label>
+                </div>
+
+                <div class="flex gap-2">
+                    <button type="submit" class="btn btn-primary">Speichern</button>
+                    <button type="button" onclick="closeModal()" class="btn btn-secondary">Abbrechen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/app.js"></script>
+    <script>
+        let editingUserId = null;
+
+        async function init() {
+            if (!await auth.requireAdmin()) return;
+            auth.updateHeader();
+
+            document.getElementById('add-user-btn').addEventListener('click', () => openModal());
+            document.getElementById('user-form').addEventListener('submit', saveUser);
+
+            await loadUsers();
+        }
+
+        async function loadUsers() {
+            const tbody = document.getElementById('users-table');
+            tbody.innerHTML = '<tr><td colspan="7" class="loading"></td></tr>';
+
+            try {
+                const users = await api.getUsers();
+
+                if (users.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-muted">Keine Benutzer vorhanden</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = users.map(user => `
+                    <tr>
+                        <td><strong>${utils.escapeHtml(user.username)}</strong></td>
+                        <td class="text-small">${utils.escapeHtml(user.email)}</td>
+                        <td>${utils.escapeHtml(user.display_name || '-')}</td>
+                        <td>${utils.getRoleBadge(user.role)}</td>
+                        <td>
+                            ${user.is_active
+                                ? '<span class="badge badge-published">Aktiv</span>'
+                                : '<span class="badge badge-draft">Inaktiv</span>'
+                            }
+                        </td>
+                        <td class="text-muted text-small">${utils.formatDate(user.created_at)}</td>
+                        <td>
+                            <div class="flex gap-2">
+                                <button onclick="openModal(${user.id})" class="btn btn-secondary btn-sm">
+                                    Bearbeiten
+                                </button>
+                                ${user.id !== auth.getUser().id ? `
+                                    <button onclick="toggleUser(${user.id}, ${user.is_active})" class="btn btn-secondary btn-sm">
+                                        ${user.is_active ? 'Deaktivieren' : 'Aktivieren'}
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-muted">Fehler: ${error.message}</td></tr>`;
+            }
+        }
+
+        async function openModal(userId = null) {
+            editingUserId = userId;
+
+            document.getElementById('modal-title').textContent =
+                userId ? 'Benutzer bearbeiten' : 'Neuer Benutzer';
+            document.getElementById('user-id').value = userId || '';
+            document.getElementById('password-group').style.display = userId ? 'none' : 'block';
+            document.getElementById('modal-password').required = !userId;
+            document.getElementById('active-group').style.display = userId ? 'block' : 'none';
+
+            if (userId) {
+                try {
+                    const users = await api.getUsers();
+                    const user = users.find(u => u.id === userId);
+                    if (user) {
+                        document.getElementById('modal-username').value = user.username;
+                        document.getElementById('modal-email').value = user.email;
+                        document.getElementById('modal-display-name').value = user.display_name || '';
+                        document.getElementById('modal-role').value = user.role;
+                        document.getElementById('modal-active').checked = user.is_active;
+                    }
+                } catch (error) {
+                    utils.showAlert('Fehler: ' + error.message, 'error');
+                    return;
+                }
+            } else {
+                document.getElementById('user-form').reset();
+            }
+
+            document.getElementById('user-modal').classList.remove('hidden');
+            document.getElementById('user-modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('user-modal').classList.add('hidden');
+            document.getElementById('user-modal').style.display = 'none';
+            editingUserId = null;
+        }
+
+        async function saveUser(e) {
+            e.preventDefault();
+
+            const data = {
+                username: document.getElementById('modal-username').value,
+                email: document.getElementById('modal-email').value,
+                display_name: document.getElementById('modal-display-name').value || null,
+                role: document.getElementById('modal-role').value,
+            };
+
+            if (editingUserId) {
+                data.is_active = document.getElementById('modal-active').checked;
+            } else {
+                data.password = document.getElementById('modal-password').value;
+            }
+
+            try {
+                if (editingUserId) {
+                    await api.updateUser(editingUserId, data);
+                    utils.showAlert('Benutzer aktualisiert');
+                } else {
+                    await api.createUser(data);
+                    utils.showAlert('Benutzer erstellt');
+                }
+                closeModal();
+                await loadUsers();
+            } catch (error) {
+                utils.showAlert('Fehler: ' + error.message, 'error');
+            }
+        }
+
+        async function toggleUser(userId, isActive) {
+            const action = isActive ? 'deaktivieren' : 'aktivieren';
+            if (!confirm(`Benutzer ${action}?`)) return;
+
+            try {
+                if (isActive) {
+                    await api.deleteUser(userId);
+                } else {
+                    await api.updateUser(userId, { is_active: true });
+                }
+                utils.showAlert(`Benutzer ${action === 'deaktivieren' ? 'deaktiviert' : 'aktiviert'}`);
+                await loadUsers();
+            } catch (error) {
+                utils.showAlert('Fehler: ' + error.message, 'error');
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

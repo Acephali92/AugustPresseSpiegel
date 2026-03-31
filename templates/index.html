@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}{{ site_name }} - Medienkritische Analyse{% endblock %}
+
+{% block canonical %}
+<link rel="canonical" href="{{ site_url }}/">
+{% endblock %}
+
+{% block og_url %}{{ site_url }}/{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "NewsMediaOrganization",
+    "name": "{{ site_name }}",
+    "description": "Medienkritische Analyse deutschsprachiger Berichterstattung",
+    "url": "{{ site_url }}",
+    "logo": "{{ site_url }}/assets/icons/icon-512.png"
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<!-- Front Page Grid -->
+<section class="front-page-grid" aria-label="Hauptartikel">
+    {% for article in featured_articles %}
+    <article class="article-card grid-item-{{ loop.index }}">
+        <a href="/artikel/{{ article.slug }}.html" class="article-card-link">
+            {% if article.kicker %}
+            <p class="headline-kicker">{{ article.kicker }}</p>
+            {% endif %}
+
+            {% if loop.index == 1 %}
+            <h1 class="headline-lead">{{ article.title }}</h1>
+            {% else %}
+            <h2 class="headline-article">{{ article.title }}</h2>
+            {% endif %}
+
+            {% if article.deck %}
+            <p class="headline-deck">{{ article.deck }}</p>
+            {% endif %}
+        </a>
+
+        {% if loop.index == 1 and article._lead_html %}
+        <div class="article-lead">
+            {{ article._lead_html|safe }}
+        </div>
+        {% endif %}
+
+        <p class="text-meta">
+            {{ article.published_at.strftime('%d. %B %Y') if article.published_at else '' }}
+            {% if article.author and article.author.display_name %}
+            &mdash; {{ article.author.display_name }}
+            {% endif %}
+        </p>
+    </article>
+    {% endfor %}
+</section>
+
+<!-- Secondary Articles -->
+{% if recent_articles %}
+<section class="grid-secondary" aria-label="Weitere Artikel">
+    <h2 class="section-title">Weitere Artikel</h2>
+    <div class="secondary-grid">
+        {% for article in recent_articles %}
+        {% if article not in featured_articles %}
+        <article class="article-card">
+            <a href="/artikel/{{ article.slug }}.html" class="article-card-link">
+                {% if article.kicker %}
+                <p class="headline-kicker">{{ article.kicker }}</p>
+                {% endif %}
+                <h3 class="headline-article">{{ article.title }}</h3>
+                {% if article.deck %}
+                <p class="headline-deck">{{ article.deck }}</p>
+                {% endif %}
+            </a>
+            <p class="text-meta">
+                {{ article.published_at.strftime('%d. %B %Y') if article.published_at else '' }}
+            </p>
+        </article>
+        {% endif %}
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}

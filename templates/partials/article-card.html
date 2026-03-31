@@ -1,0 +1,17 @@
+<article class="article-card{% if featured %} article-card--featured{% endif %}">
+    <a href="/artikel/{{ article.slug }}.html" class="article-card-link">
+        {% if article.kicker %}
+        <p class="headline-kicker">{{ article.kicker }}</p>
+        {% endif %}
+        <h2 class="headline-article">{{ article.title }}</h2>
+        {% if article.deck %}
+        <p class="headline-deck">{{ article.deck }}</p>
+        {% endif %}
+    </a>
+    <p class="text-meta">
+        {{ article.published_at.strftime('%d. %B %Y') if article.published_at else '' }}
+        {% if article.author and article.author.display_name %}
+        &mdash; {{ article.author.display_name }}
+        {% endif %}
+    </p>
+</article>

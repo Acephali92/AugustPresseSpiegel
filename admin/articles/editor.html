@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Artikel bearbeiten - August PresseSpiegel CMS</title>
+    <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- Header -->
+        <header class="admin-header">
+            <a href="/admin/" class="admin-logo">August PresseSpiegel CMS</a>
+            <div class="admin-user">
+                <span class="admin-user-name" id="user-name">-</span>
+                <a href="#" id="logout-btn" class="btn btn-secondary btn-sm">Abmelden</a>
+            </div>
+        </header>
+
+        <!-- Sidebar -->
+        <aside class="admin-sidebar">
+            <nav class="admin-nav">
+                <a href="/admin/" class="admin-nav-link">Dashboard</a>
+                <a href="/admin/articles/" class="admin-nav-link active">Artikel</a>
+                <a href="/admin/media/" class="admin-nav-link">Medien</a>
+
+                <div class="admin-nav-section" id="admin-section">
+                    <span class="admin-nav-section-title">Admin</span>
+                    <a href="/admin/users/" class="admin-nav-link">Benutzer</a>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="admin-main">
+            <div id="alert-container"></div>
+
+            <div class="flex justify-between items-center mb-6">
+                <h1 id="page-title">Neuer Artikel</h1>
+                <div class="flex gap-2">
+                    <button id="save-btn" class="btn btn-primary">Speichern</button>
+                    <a href="/admin/articles/" class="btn btn-secondary">Abbrechen</a>
+                </div>
+            </div>
+
+            <div class="editor-container">
+                <!-- Main Editor -->
+                <div class="editor-main">
+                    <div class="card">
+                        <div class="form-group">
+                            <label class="form-label" for="title">Titel *</label>
+                            <input type="text" id="title" class="form-input" required>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="kicker">Kicker</label>
+                                <input type="text" id="kicker" class="form-input" placeholder="z.B. Medienanalyse">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="slug">Slug</label>
+                                <input type="text" id="slug" class="form-input" placeholder="wird automatisch generiert">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="deck">Untertitel</label>
+                            <input type="text" id="deck" class="form-input" placeholder="Kurze Zusammenfassung">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="lead">Lead-Absatz</label>
+                            <textarea id="lead" class="form-textarea" rows="3" placeholder="Einleitender Absatz (optional)"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="body">Inhalt (Markdown) *</label>
+                            <textarea id="body" class="form-textarea form-textarea-large" required placeholder="Artikeltext in Markdown..."></textarea>
+                            <p class="form-help">Markdown-Formatierung: **fett**, *kursiv*, [Link](URL), > Zitat</p>
+                        </div>
+                    </div>
+
+                    <!-- Analysis Modules -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">Analyse-Module</h2>
+                            <button id="add-module-btn" class="btn btn-secondary btn-sm">Modul hinzufügen</button>
+                        </div>
+                        <div id="modules-container">
+                            <p class="text-muted">Keine Module vorhanden</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sidebar -->
+                <div class="editor-sidebar">
+                    <!-- Status -->
+                    <div class="card">
+                        <h3 class="card-title mb-4">Status</h3>
+                        <div class="form-group">
+                            <label class="form-label">Aktueller Status</label>
+                            <p id="current-status">-</p>
+                        </div>
+                        <div id="publish-actions" class="hidden">
+                            <button id="publish-btn" class="btn btn-success" style="width: 100%;">Veröffentlichen</button>
+                        </div>
+                    </div>
+
+                    <!-- Categories -->
+                    <div class="card">
+                        <h3 class="card-title mb-4">Kategorisierung</h3>
+                        <div class="form-group">
+                            <label class="form-label" for="category">Kategorie</label>
+                            <select id="category" class="form-select">
+                                <option value="">Keine</option>
+                                <option value="Medienanalyse">Medienanalyse</option>
+                                <option value="Sprachkritik">Sprachkritik</option>
+                                <option value="Faktencheck">Faktencheck</option>
+                                <option value="Kommentar">Kommentar</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="tags">Tags</label>
+                            <input type="text" id="tags" class="form-input" placeholder="Kommagetrennt">
+                        </div>
+                    </div>
+
+                    <!-- Featured -->
+                    <div class="card">
+                        <h3 class="card-title mb-4">Startseite</h3>
+                        <div class="form-group">
+                            <label style="display: flex; align-items: center; gap: 0.5rem;">
+                                <input type="checkbox" id="featured">
+                                <span>Featured-Artikel</span>
+                            </label>
+                        </div>
+                        <div class="form-group" id="position-group">
+                            <label class="form-label" for="featured-position">Position (1-6)</label>
+                            <select id="featured-position" class="form-select">
+                                <option value="">Automatisch</option>
+                                <option value="1">1 (Hauptartikel)</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- SEO -->
+                    <div class="card">
+                        <h3 class="card-title mb-4">SEO</h3>
+                        <div class="form-group">
+                            <label class="form-label" for="meta-description">Meta-Beschreibung</label>
+                            <textarea id="meta-description" class="form-textarea" rows="3" maxlength="300"></textarea>
+                            <p class="form-help"><span id="meta-count">0</span>/300 Zeichen</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/app.js"></script>
+    <script>
+        let articleId = null;
+        let article = null;
+
+        async function init() {
+            if (!await auth.requireAuth()) return;
+            auth.updateHeader();
+
+            if (!auth.isAdmin()) {
+                document.getElementById('admin-section').classList.add('hidden');
+                document.getElementById('publish-actions').classList.add('hidden');
+            }
+
+            // Get article ID from URL
+            const params = new URLSearchParams(window.location.search);
+            articleId = params.get('id');
+
+            if (articleId) {
+                document.getElementById('page-title').textContent = 'Artikel bearbeiten';
+                await loadArticle();
+            } else {
+                document.getElementById('current-status').innerHTML = utils.getStatusBadge('draft');
+            }
+
+            // Event listeners
+            document.getElementById('title').addEventListener('input', (e) => {
+                if (!articleId) {
+                    document.getElementById('slug').value = utils.generateSlug(e.target.value);
+                }
+            });
+
+            document.getElementById('meta-description').addEventListener('input', (e) => {
+                document.getElementById('meta-count').textContent = e.target.value.length;
+            });
+
+            document.getElementById('save-btn').addEventListener('click', saveArticle);
+            document.getElementById('publish-btn')?.addEventListener('click', publishArticle);
+            document.getElementById('add-module-btn').addEventListener('click', addModule);
+        }
+
+        async function loadArticle() {
+            try {
+                article = await api.getArticle(articleId);
+
+                document.getElementById('title').value = article.title || '';
+                document.getElementById('kicker').value = article.kicker || '';
+                document.getElementById('slug').value = article.slug || '';
+                document.getElementById('deck').value = article.deck || '';
+                document.getElementById('lead').value = article.lead_paragraph || '';
+                document.getElementById('body').value = article.body || '';
+                document.getElementById('category').value = article.category || '';
+                document.getElementById('tags').value = (article.tags || []).join(', ');
+                document.getElementById('featured').checked = article.featured || false;
+                document.getElementById('featured-position').value = article.featured_position || '';
+                document.getElementById('meta-description').value = article.meta_description || '';
+                document.getElementById('meta-count').textContent = (article.meta_description || '').length;
+
+                document.getElementById('current-status').innerHTML = utils.getStatusBadge(article.status);
+
+                if (auth.isAdmin() && article.status !== 'published') {
+                    document.getElementById('publish-actions').classList.remove('hidden');
+                }
+
+                renderModules(article.modules || []);
+            } catch (error) {
+                utils.showAlert('Fehler beim Laden: ' + error.message, 'error');
+            }
+        }
+
+        function renderModules(modules) {
+            const container = document.getElementById('modules-container');
+
+            if (modules.length === 0) {
+                container.innerHTML = '<p class="text-muted">Keine Module vorhanden</p>';
+                return;
+            }
+
+            container.innerHTML = modules.map((module, index) => `
+                <div class="card mb-4" data-module-id="${module.id}">
+                    <div class="flex justify-between items-center mb-4">
+                        <strong>${module.module_type}</strong>
+                        <button onclick="removeModule(${module.id})" class="btn btn-danger btn-sm">Entfernen</button>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Header</label>
+                        <input type="text" class="form-input module-header" value="${utils.escapeHtml(module.header || '')}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Titel</label>
+                        <input type="text" class="form-input module-title" value="${utils.escapeHtml(module.title || '')}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Inhalt (Markdown)</label>
+                        <textarea class="form-textarea module-content">${utils.escapeHtml(module.content || '')}</textarea>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addModule() {
+            const type = prompt('Modultyp wählen:\n1. analysis\n2. telegram\n3. sources', 'analysis');
+            if (!type || !['analysis', 'telegram', 'sources'].includes(type)) return;
+
+            const container = document.getElementById('modules-container');
+            if (container.querySelector('.text-muted')) {
+                container.innerHTML = '';
+            }
+
+            const tempId = 'new-' + Date.now();
+            container.insertAdjacentHTML('beforeend', `
+                <div class="card mb-4" data-module-id="${tempId}" data-module-type="${type}">
+                    <div class="flex justify-between items-center mb-4">
+                        <strong>${type}</strong>
+                        <button onclick="this.closest('.card').remove()" class="btn btn-danger btn-sm">Entfernen</button>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Header</label>
+                        <input type="text" class="form-input module-header" placeholder="z.B. Im Klartext">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Titel</label>
+                        <input type="text" class="form-input module-title">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Inhalt (Markdown)</label>
+                        <textarea class="form-textarea module-content"></textarea>
+                    </div>
+                </div>
+            `);
+        }
+
+        async function removeModule(moduleId) {
+            if (!confirm('Modul wirklich entfernen?')) return;
+
+            if (articleId && moduleId) {
+                try {
+                    await api.deleteModule(articleId, moduleId);
+                } catch (error) {
+                    utils.showAlert('Fehler: ' + error.message, 'error');
+                    return;
+                }
+            }
+
+            document.querySelector(`[data-module-id="${moduleId}"]`)?.remove();
+            utils.showAlert('Modul entfernt');
+        }
+
+        async function saveArticle() {
+            const btn = document.getElementById('save-btn');
+            btn.disabled = true;
+            btn.textContent = 'Speichern...';
+
+            try {
+                const tags = document.getElementById('tags').value
+                    .split(',')
+                    .map(t => t.trim())
+                    .filter(t => t);
+
+                const data = {
+                    title: document.getElementById('title').value,
+                    kicker: document.getElementById('kicker').value || null,
+                    slug: document.getElementById('slug').value || null,
+                    deck: document.getElementById('deck').value || null,
+                    lead_paragraph: document.getElementById('lead').value || null,
+                    body: document.getElementById('body').value,
+                    category: document.getElementById('category').value || null,
+                    tags: tags,
+                    featured: document.getElementById('featured').checked,
+                    featured_position: document.getElementById('featured-position').value || null,
+                    meta_description: document.getElementById('meta-description').value || null,
+                };
+
+                let savedArticle;
+                if (articleId) {
+                    savedArticle = await api.updateArticle(articleId, data);
+                } else {
+                    savedArticle = await api.createArticle(data);
+                    articleId = savedArticle.id;
+                    window.history.replaceState({}, '', `?id=${articleId}`);
+                    document.getElementById('page-title').textContent = 'Artikel bearbeiten';
+                }
+
+                // Save modules
+                const moduleCards = document.querySelectorAll('[data-module-id]');
+                for (const card of moduleCards) {
+                    const moduleId = card.dataset.moduleId;
+                    const moduleData = {
+                        module_type: card.dataset.moduleType || 'analysis',
+                        header: card.querySelector('.module-header').value || null,
+                        title: card.querySelector('.module-title').value || null,
+                        content: card.querySelector('.module-content').value || null,
+                    };
+
+                    if (moduleId.startsWith('new-')) {
+                        const newModule = await api.addModule(articleId, moduleData);
+                        card.dataset.moduleId = newModule.id;
+                        delete card.dataset.moduleType;
+                    } else {
+                        await api.updateModule(articleId, moduleId, moduleData);
+                    }
+                }
+
+                utils.showAlert('Artikel gespeichert');
+            } catch (error) {
+                utils.showAlert('Fehler: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Speichern';
+            }
+        }
+
+        async function publishArticle() {
+            if (!articleId) {
+                utils.showAlert('Bitte erst speichern', 'error');
+                return;
+            }
+
+            if (!confirm('Artikel veröffentlichen?')) return;
+
+            try {
+                await api.publishArticle(articleId);
+                utils.showAlert('Artikel veröffentlicht');
+                await loadArticle();
+            } catch (error) {
+                utils.showAlert('Fehler: ' + error.message, 'error');
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

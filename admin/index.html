@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Dashboard - August PresseSpiegel CMS</title>
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- Header -->
+        <header class="admin-header">
+            <a href="/admin/" class="admin-logo">August PresseSpiegel CMS</a>
+            <div class="admin-user">
+                <span class="admin-user-name" id="user-name">-</span>
+                <a href="#" id="logout-btn" class="btn btn-secondary btn-sm">Abmelden</a>
+            </div>
+        </header>
+
+        <!-- Sidebar -->
+        <aside class="admin-sidebar">
+            <nav class="admin-nav">
+                <a href="/admin/" class="admin-nav-link active">Dashboard</a>
+                <a href="/admin/articles/" class="admin-nav-link">Artikel</a>
+                <a href="/admin/media/" class="admin-nav-link">Medien</a>
+
+                <div class="admin-nav-section" id="admin-section">
+                    <span class="admin-nav-section-title">Admin</span>
+                    <a href="/admin/users/" class="admin-nav-link">Benutzer</a>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="admin-main">
+            <div id="alert-container"></div>
+
+            <h1 class="mb-6">Dashboard</h1>
+
+            <!-- Stats -->
+            <div class="stats-grid" id="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-articles">-</div>
+                    <div class="stat-label">Artikel gesamt</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-published">-</div>
+                    <div class="stat-label">Veröffentlicht</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-drafts">-</div>
+                    <div class="stat-label">Entwürfe</div>
+                </div>
+                <div class="stat-card" id="build-status-card">
+                    <div class="stat-value" id="stat-sync">-</div>
+                    <div class="stat-label">Build-Status</div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card mb-6">
+                <div class="card-header">
+                    <h2 class="card-title">Schnellaktionen</h2>
+                </div>
+                <div class="flex gap-4">
+                    <a href="/admin/articles/editor.html" class="btn btn-primary">Neuer Artikel</a>
+                    <button id="build-site-btn" class="btn btn-secondary">Website generieren</button>
+                    <a href="/" target="_blank" class="btn btn-secondary">Website ansehen</a>
+                </div>
+            </div>
+
+            <!-- Recent Articles -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Letzte Artikel</h2>
+                    <a href="/admin/articles/" class="btn btn-secondary btn-sm">Alle anzeigen</a>
+                </div>
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Titel</th>
+                                <th>Status</th>
+                                <th>Aktualisiert</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-articles">
+                            <tr><td colspan="4" class="loading"></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        async function init() {
+            // Require authentication
+            if (!await auth.requireAuth()) return;
+            auth.updateHeader();
+
+            // Show/hide admin section
+            if (!auth.isAdmin()) {
+                document.getElementById('admin-section').classList.add('hidden');
+                document.getElementById('build-status-card').classList.add('hidden');
+            }
+
+            // Load data
+            await loadStats();
+            await loadRecentArticles();
+
+            // Build button
+            document.getElementById('build-site-btn').addEventListener('click', buildSite);
+        }
+
+        async function loadStats() {
+            try {
+                const articles = await api.getArticles({ page_size: 1000 });
+
+                document.getElementById('stat-articles').textContent = articles.total;
+
+                const published = articles.items.filter(a => a.status === 'published').length;
+                const drafts = articles.items.filter(a => a.status === 'draft').length;
+
+                document.getElementById('stat-published').textContent = published;
+                document.getElementById('stat-drafts').textContent = drafts;
+
+                // Build status (admin only)
+                if (auth.isAdmin()) {
+                    const status = await api.getBuildStatus();
+                    const syncEl = document.getElementById('stat-sync');
+                    if (status.sync_needed) {
+                        syncEl.textContent = 'Sync nötig';
+                        syncEl.style.color = '#ca8a04';
+                    } else {
+                        syncEl.textContent = 'Aktuell';
+                        syncEl.style.color = '#16a34a';
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to load stats:', error);
+            }
+        }
+
+        async function loadRecentArticles() {
+            try {
+                const articles = await api.getArticles({ page_size: 5 });
+                const tbody = document.getElementById('recent-articles');
+
+                if (articles.items.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="text-muted">Keine Artikel vorhanden</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = articles.items.map(article => `
+                    <tr>
+                        <td>
+                            <a href="/admin/articles/editor.html?id=${article.id}">
+                                ${utils.escapeHtml(article.title)}
+                            </a>
+                        </td>
+                        <td>${utils.getStatusBadge(article.status)}</td>
+                        <td class="text-muted text-small">${utils.formatDateTime(article.updated_at)}</td>
+                        <td>
+                            <a href="/admin/articles/editor.html?id=${article.id}" class="btn btn-secondary btn-sm">
+                                Bearbeiten
+                            </a>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Failed to load articles:', error);
+                document.getElementById('recent-articles').innerHTML =
+                    '<tr><td colspan="4" class="text-muted">Fehler beim Laden</td></tr>';
+            }
+        }
+
+        async function buildSite() {
+            if (!auth.isAdmin()) {
+                utils.showAlert('Admin-Rechte erforderlich', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('build-site-btn');
+            btn.disabled = true;
+            btn.textContent = 'Generiere...';
+
+            try {
+                const result = await api.buildSite();
+                utils.showAlert(
+                    `Website generiert: ${result.articles_built} Artikel, ${result.pages_built.length} Seiten`,
+                    result.status === 'success' ? 'success' : 'error'
+                );
+                await loadStats();
+            } catch (error) {
+                utils.showAlert('Fehler beim Generieren: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Website generieren';
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

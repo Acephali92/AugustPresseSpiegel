@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}{{ article.title }} - {{ site_name }}{% endblock %}
+
+{% block description %}{{ article.meta_description or article.deck or 'Medienkritische Analyse' }}{% endblock %}
+
+{% block canonical %}
+<link rel="canonical" href="{{ site_url }}/artikel/{{ article.slug }}.html">
+{% endblock %}
+
+{% block og_title %}{{ article.title }}{% endblock %}
+{% block og_description %}{{ article.meta_description or article.deck or 'Medienkritische Analyse' }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_url %}{{ site_url }}/artikel/{{ article.slug }}.html{% endblock %}
+
+{% block twitter_title %}{{ article.title }}{% endblock %}
+{% block twitter_description %}{{ article.meta_description or article.deck or 'Medienkritische Analyse' }}{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    "headline": "{{ article.title }}",
+    "datePublished": "{{ article.published_at.isoformat() if article.published_at else '' }}",
+    "dateModified": "{{ article.updated_at.isoformat() }}",
+    "author": {
+        "@type": "Person",
+        "name": "{{ article.author.display_name or article.author.username }}"
+    },
+    "publisher": {
+        "@type": "Organization",
+        "name": "{{ site_name }}"
+    },
+    "description": "{{ article.meta_description or article.deck or '' }}"
+}
+</script>
+{% endblock %}
+
+{% block main_class %}container container-article{% endblock %}
+
+{% block content %}
+<article class="article-layout">
+    <!-- Article Header -->
+    <header class="article-header">
+        {% if article.kicker %}
+        <p class="headline-kicker">{{ article.kicker }}</p>
+        {% endif %}
+        <h1 class="headline-lead">{{ article.title }}</h1>
+        {% if article.deck %}
+        <p class="headline-deck">{{ article.deck }}</p>
+        {% endif %}
+        <p class="article-meta text-meta">
+            {% if article.published_at %}
+            <time datetime="{{ article.published_at.isoformat() }}">
+                {{ article.published_at.strftime('%d. %B %Y') }}
+            </time>
+            {% endif %}
+            {% if article.author %}
+            &mdash;
+            <span class="author">{{ article.author.display_name or article.author.username }}</span>
+            {% endif %}
+        </p>
+    </header>
+
+    <!-- Article Sidebar (Analysis Modules) -->
+    {% if modules %}
+    <aside class="article-sidebar">
+        {% for module in modules %}
+        {% if module.type == 'telegram' %}
+        <div class="telegram-box">
+            {% if module.header %}
+            <span class="telegram-header">{{ module.header }}</span>
+            {% endif %}
+            {% if module.title %}
+            <h2 class="telegram-title">{{ module.title }}</h2>
+            {% endif %}
+            {% if module.content %}
+            <div class="telegram-content">
+                {{ module.content|safe }}
+            </div>
+            {% endif %}
+        </div>
+        {% elif module.type == 'analysis' %}
+        <div class="analysis-module">
+            {% if module.header %}
+            <span class="analysis-header">{{ module.header }}</span>
+            {% endif %}
+            {% if module.title %}
+            <h2 class="analysis-title">{{ module.title }}</h2>
+            {% endif %}
+            {% if module.content %}
+            <div class="analysis-content">
+                {{ module.content|safe }}
+            </div>
+            {% endif %}
+        </div>
+        {% elif module.type == 'sources' %}
+        <div class="sources-box">
+            {% if module.header %}
+            <span class="sources-header">{{ module.header }}</span>
+            {% endif %}
+            {% if module.title %}
+            <h3 class="sources-title">{{ module.title }}</h3>
+            {% endif %}
+            {% if module.content %}
+            <div class="sources-content">
+                {{ module.content|safe }}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% endfor %}
+    </aside>
+    {% endif %}
+
+    <!-- Article Body -->
+    <div class="article-body multicol">
+        {% if article.lead_paragraph %}
+        <p class="lead drop-cap">
+            {{ article.lead_paragraph }}
+        </p>
+        {% endif %}
+
+        {{ body_html|safe }}
+    </div>
+
+    <!-- Article Footer -->
+    <footer class="article-footer">
+        <div class="flourish"></div>
+
+        {% if article.tags %}
+        <div class="article-tags">
+            <strong>Themen:</strong>
+            {% for tag in article.tags %}
+            <span class="tag">{{ tag }}</span>{% if not loop.last %}, {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <p class="article-copyright text-meta">
+            &copy; {{ generated_at.year }} {{ site_name }}. Alle Rechte vorbehalten.
+        </p>
+    </footer>
+</article>
+
+<!-- Navigation -->
+<nav class="article-nav" aria-label="Artikel-Navigation">
+    <a href="/index.html">&larr; Zur Startseite</a>
+    <a href="/archiv.html">Alle Artikel &rarr;</a>
+</nav>
+{% endblock %}

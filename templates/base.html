@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{% block description %}Medienkritische Analyse deutschsprachiger Berichterstattung{% endblock %}">
+    {% block robots %}<meta name="robots" content="index, follow">{% endblock %}
+    <meta name="format-detection" content="telephone=no">
+
+    <!-- Theme Color -->
+    <meta name="theme-color" content="#F7F5F0">
+    <meta name="theme-color" content="#1A1A1A" media="(prefers-color-scheme: dark)">
+
+    <!-- Canonical -->
+    {% block canonical %}{% endblock %}
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="{% block og_title %}{{ site_name }}{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Medienkritische Analyse deutschsprachiger Berichterstattung{% endblock %}">
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:url" content="{% block og_url %}{{ site_url }}{% endblock %}">
+    <meta property="og:locale" content="de_DE">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{% block twitter_title %}{{ site_name }}{% endblock %}">
+    <meta name="twitter:description" content="{% block twitter_description %}Medienkritische Analyse der Berichterstattung{% endblock %}">
+
+    <!-- Privacy: No external resources -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; script-src 'self' 'unsafe-inline';">
+
+    <title>{% block title %}{{ site_name }}{% endblock %}</title>
+
+    <!-- PWA -->
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+
+    <link rel="stylesheet" href="/css/style.css">
+
+    {% block structured_data %}{% endblock %}
+</head>
+<body>
+    <!-- Skip Link -->
+    <a href="#main-content" class="skip-link">Zum Inhalt springen</a>
+
+    {% include "partials/header.html" %}
+
+    <main id="main-content" class="{% block main_class %}container{% endblock %}">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% include "partials/footer.html" %}
+</body>
+</html>

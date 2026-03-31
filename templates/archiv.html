@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Archiv - {{ site_name }}{% endblock %}
+
+{% block description %}Alle Artikel im Archiv des {{ site_name }}{% endblock %}
+
+{% block canonical %}
+<link rel="canonical" href="{{ site_url }}/archiv.html">
+{% endblock %}
+
+{% block og_title %}Archiv - {{ site_name }}{% endblock %}
+{% block og_url %}{{ site_url }}/archiv.html{% endblock %}
+
+{% block content %}
+<header class="article-header">
+    <h1 class="headline-lead">Archiv</h1>
+    <p class="headline-deck">Alle veröffentlichten Artikel</p>
+</header>
+
+<section class="archive-list">
+    {% if articles %}
+    {% set current_year = None %}
+    {% for article in articles %}
+        {% set article_year = article.published_at.year if article.published_at else None %}
+
+        {% if article_year != current_year %}
+            {% if current_year != None %}
+            </div>
+            {% endif %}
+            {% set current_year = article_year %}
+            <h2 class="archive-year">{{ current_year or 'Ohne Datum' }}</h2>
+            <div class="archive-year-group">
+        {% endif %}
+
+        <article class="archive-item">
+            <time class="archive-date text-meta" datetime="{{ article.published_at.isoformat() if article.published_at else '' }}">
+                {{ article.published_at.strftime('%d. %B') if article.published_at else '' }}
+            </time>
+            <div class="archive-content">
+                <a href="/artikel/{{ article.slug }}.html" class="archive-link">
+                    {% if article.kicker %}
+                    <span class="headline-kicker">{{ article.kicker }}</span>
+                    {% endif %}
+                    <h3 class="headline-article">{{ article.title }}</h3>
+                </a>
+                {% if article.deck %}
+                <p class="headline-deck">{{ article.deck }}</p>
+                {% endif %}
+            </div>
+        </article>
+    {% endfor %}
+    </div>
+    {% else %}
+    <p class="no-articles">Noch keine Artikel veröffentlicht.</p>
+    {% endif %}
+</section>
+{% endblock %}

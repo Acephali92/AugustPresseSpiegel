@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Artikel - August PresseSpiegel CMS</title>
+    <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- Header -->
+        <header class="admin-header">
+            <a href="/admin/" class="admin-logo">August PresseSpiegel CMS</a>
+            <div class="admin-user">
+                <span class="admin-user-name" id="user-name">-</span>
+                <a href="#" id="logout-btn" class="btn btn-secondary btn-sm">Abmelden</a>
+            </div>
+        </header>
+
+        <!-- Sidebar -->
+        <aside class="admin-sidebar">
+            <nav class="admin-nav">
+                <a href="/admin/" class="admin-nav-link">Dashboard</a>
+                <a href="/admin/articles/" class="admin-nav-link active">Artikel</a>
+                <a href="/admin/media/" class="admin-nav-link">Medien</a>
+
+                <div class="admin-nav-section" id="admin-section">
+                    <span class="admin-nav-section-title">Admin</span>
+                    <a href="/admin/users/" class="admin-nav-link">Benutzer</a>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="admin-main">
+            <div id="alert-container"></div>
+
+            <div class="flex justify-between items-center mb-6">
+                <h1>Artikel</h1>
+                <a href="/admin/articles/editor.html" class="btn btn-primary">Neuer Artikel</a>
+            </div>
+
+            <!-- Filters -->
+            <div class="card mb-6">
+                <div class="flex gap-4 items-center">
+                    <select id="filter-status" class="form-select" style="width: auto;">
+                        <option value="">Alle Status</option>
+                        <option value="draft">Entwurf</option>
+                        <option value="review">Review</option>
+                        <option value="published">Veröffentlicht</option>
+                    </select>
+                    <input type="text" id="filter-search" class="form-input" placeholder="Suchen..." style="width: 250px;">
+                </div>
+            </div>
+
+            <!-- Articles Table -->
+            <div class="card">
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Titel</th>
+                                <th>Autor</th>
+                                <th>Status</th>
+                                <th>Veröffentlicht</th>
+                                <th>Aktualisiert</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="articles-table">
+                            <tr><td colspan="6" class="loading"></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="flex justify-between items-center" style="margin-top: 1rem;">
+                    <span id="pagination-info" class="text-muted text-small"></span>
+                    <div class="flex gap-2">
+                        <button id="prev-page" class="btn btn-secondary btn-sm" disabled>Zurück</button>
+                        <button id="next-page" class="btn btn-secondary btn-sm" disabled>Weiter</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/app.js"></script>
+    <script>
+        let currentPage = 1;
+        const pageSize = 20;
+        let totalPages = 1;
+
+        async function init() {
+            if (!await auth.requireAuth()) return;
+            auth.updateHeader();
+
+            if (!auth.isAdmin()) {
+                document.getElementById('admin-section').classList.add('hidden');
+            }
+
+            // Event listeners
+            document.getElementById('filter-status').addEventListener('change', () => {
+                currentPage = 1;
+                loadArticles();
+            });
+
+            document.getElementById('filter-search').addEventListener('input',
+                utils.debounce(() => {
+                    currentPage = 1;
+                    loadArticles();
+                }, 300)
+            );
+
+            document.getElementById('prev-page').addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    loadArticles();
+                }
+            });
+
+            document.getElementById('next-page').addEventListener('click', () => {
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    loadArticles();
+                }
+            });
+
+            await loadArticles();
+        }
+
+        async function loadArticles() {
+            const tbody = document.getElementById('articles-table');
+            tbody.innerHTML = '<tr><td colspan="6" class="loading"></td></tr>';
+
+            try {
+                const params = {
+                    page: currentPage,
+                    page_size: pageSize,
+                };
+
+                const status = document.getElementById('filter-status').value;
+                if (status) {
+                    params.status_filter = status;
+                }
+
+                const articles = await api.getArticles(params);
+                totalPages = articles.pages;
+
+                // Update pagination
+                document.getElementById('pagination-info').textContent =
+                    `Seite ${currentPage} von ${totalPages} (${articles.total} Artikel)`;
+                document.getElementById('prev-page').disabled = currentPage <= 1;
+                document.getElementById('next-page').disabled = currentPage >= totalPages;
+
+                if (articles.items.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-muted">Keine Artikel gefunden</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = articles.items.map(article => `
+                    <tr>
+                        <td>
+                            <strong>${utils.escapeHtml(article.title)}</strong>
+                            ${article.kicker ? `<br><span class="text-muted text-small">${utils.escapeHtml(article.kicker)}</span>` : ''}
+                        </td>
+                        <td class="text-small">${utils.escapeHtml(article.author?.display_name || article.author?.username || '-')}</td>
+                        <td>${utils.getStatusBadge(article.status)}</td>
+                        <td class="text-muted text-small">${utils.formatDate(article.published_at)}</td>
+                        <td class="text-muted text-small">${utils.formatDateTime(article.updated_at)}</td>
+                        <td>
+                            <div class="flex gap-2">
+                                <a href="/admin/articles/editor.html?id=${article.id}" class="btn btn-secondary btn-sm">
+                                    Bearbeiten
+                                </a>
+                                ${auth.isAdmin() && article.status !== 'published' ? `
+                                    <button onclick="publishArticle(${article.id})" class="btn btn-success btn-sm">
+                                        Veröffentlichen
+                                    </button>
+                                ` : ''}
+                                ${auth.isAdmin() && article.status === 'published' ? `
+                                    <button onclick="unpublishArticle(${article.id})" class="btn btn-secondary btn-sm">
+                                        Zurückziehen
+                                    </button>
+                                ` : ''}
+                                <button onclick="deleteArticle(${article.id}, '${utils.escapeHtml(article.title)}')" class="btn btn-danger btn-sm">
+                                    Löschen
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-muted">Fehler: ${error.message}</td></tr>`;
+            }
+        }
+
+        async function publishArticle(id) {
+            if (!confirm('Artikel veröffentlichen?')) return;
+
+            try {
+                await api.publishArticle(id);
+                utils.showAlert('Artikel veröffentlicht');
+                await loadArticles();
+            } catch (error) {
+                utils.showAlert('Fehler: ' + error.message, 'error');
+            }
+        }
+
+        async function unpublishArticle(id) {
+            if (!confirm('Artikel zurückziehen?')) return;
+
+            try {
+                await api.unpublishArticle(id);
+                utils.showAlert('Artikel zurückgezogen');
+                await loadArticles();
+            } catch (error) {
+                utils.showAlert('Fehler: ' + error.message, 'error');
+            }
+        }
+
+        async function deleteArticle(id, title) {
+            if (!confirm(`Artikel "${title}" wirklich löschen?`)) return;
+
+            try {
+                await api.deleteArticle(id);
+                utils.showAlert('Artikel gelöscht');
+                await loadArticles();
+            } catch (error) {
+                utils.showAlert('Fehler: ' + error.message, 'error');
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

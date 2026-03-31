@@ -1,0 +1,25 @@
+# August PresseSpiegel CMS - Dependencies
+
+# Web Framework
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+
+# Database
+sqlalchemy>=2.0.0
+aiosqlite>=0.19.0
+
+# Authentication
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
+
+# File handling
+python-multipart>=0.0.6
+pillow>=10.0.0
+
+# Templates & Markdown
+jinja2>=3.1.0
+markdown>=3.5.0
+
+# Utilities
+python-slugify>=8.0.0
+python-dotenv>=1.0.0
