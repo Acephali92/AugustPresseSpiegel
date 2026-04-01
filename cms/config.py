@@ -44,10 +44,21 @@ class Settings(BaseSettings):
     max_upload_size: int = 10 * 1024 * 1024  # 10MB
     allowed_extensions: Set[str] = {"png", "jpg", "jpeg", "gif", "webp", "svg"}
 
+    # Image processing settings
+    max_image_width: int = 2000       # Max width before resize
+    max_image_height: int = 2000      # Max height before resize
+    thumbnail_width: int = 300        # Thumbnail width
+    thumbnail_height: int = 300       # Thumbnail height
+    image_quality: int = 85           # JPEG/WebP quality (1-100)
+    convert_to_webp: bool = True      # Generate WebP versions
+    enable_duplicate_detection: bool = True  # Check for duplicate files
+    organize_by_date: bool = True     # Use YYYY/MM folder structure
+
     # Pydantic v2 Konfiguration
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
+        env_prefix="CMS_",  # All settings configurable via CMS_* environment variables
         extra="ignore"  # Ignoriert unbekannte Felder in .env
     )
 

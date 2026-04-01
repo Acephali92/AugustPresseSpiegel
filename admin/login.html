@@ -9,23 +9,38 @@
 </head>
 <body class="login-page">
     <div class="card login-card">
-        <h1 class="login-title">August PresseSpiegel</h1>
-        <p class="login-subtitle">Content Management System</p>
+        <div class="login-header">
+            <div class="login-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+            </div>
+            <h1 class="login-title">August PresseSpiegel</h1>
+            <p class="login-subtitle">Content Management System</p>
+        </div>
 
         <div id="alert-container"></div>
 
         <form id="login-form">
             <div class="form-group">
                 <label class="form-label" for="username">Benutzername</label>
-                <input type="text" id="username" class="form-input" required autofocus>
+                <input type="text" id="username" class="form-input" required autofocus autocomplete="username">
             </div>
 
             <div class="form-group">
                 <label class="form-label" for="password">Passwort</label>
-                <input type="password" id="password" class="form-input" required>
+                <input type="password" id="password" class="form-input" required autocomplete="current-password">
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width: 100%;">
+            <button type="submit" id="login-btn" class="btn btn-primary btn-block">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                    <polyline points="10 17 15 12 10 7"></polyline>
+                    <line x1="15" y1="12" x2="3" y2="12"></line>
+                </svg>
                 Anmelden
             </button>
         </form>
@@ -46,10 +61,11 @@
 
             const username = document.getElementById('username').value;
             const password = document.getElementById('password').value;
-            const btn = e.target.querySelector('button');
+            const btn = document.getElementById('login-btn');
+            const originalContent = btn.innerHTML;
 
             btn.disabled = true;
-            btn.textContent = 'Anmelden...';
+            btn.classList.add('btn-loading');
 
             try {
                 await auth.login(username, password);
@@ -57,7 +73,7 @@
             } catch (error) {
                 utils.showAlert(error.message || 'Login fehlgeschlagen', 'error');
                 btn.disabled = false;
-                btn.textContent = 'Anmelden';
+                btn.classList.remove('btn-loading');
             }
         });
     </script>
