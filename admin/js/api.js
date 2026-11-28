@@ -221,7 +221,7 @@ class ApiClient {
     // Media endpoints
     async getMedia(params = {}) {
         const query = new URLSearchParams(params).toString();
-        return this.request(`/media${query ? `?${query}` : ''}`);
+        return this.request(`/media/${query ? `?${query}` : ''}`);
     }
 
     async uploadMedia(file, altText = '', caption = '') {
@@ -246,6 +246,78 @@ class ApiClient {
 
     async deleteMedia(id) {
         return this.request(`/media/${id}`, { method: 'DELETE' });
+    }
+
+    /**
+     * Get single media by ID
+     */
+    async getMediaById(id) {
+        return this.request(`/media/${id}`);
+    }
+
+    /**
+     * Upload media with progress callback (uses XHR for progress events)
+     */
+    uploadMediaWithProgress(file, altText = '', caption = '', onProgress = () => {}) {
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('alt_text', altText);
+            formData.append('caption', caption);
+
+            xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable) {
+                    const percent = Math.round((e.loaded / e.total) * 100);
+                    onProgress(percent, e.loaded, e.total);
+                }
+            });
+
+            xhr.addEventListener('load', () => {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    resolve(JSON.parse(xhr.responseText));
+                } else {
+                    try {
+                        const error = JSON.parse(xhr.responseText);
+                        reject(new ApiError(xhr.status, error.detail || 'Upload fehlgeschlagen'));
+                    } catch {
+                        reject(new ApiError(xhr.status, 'Upload fehlgeschlagen'));
+                    }
+                }
+            });
+
+            xhr.addEventListener('error', () => {
+                reject(new ApiError(0, 'Netzwerkfehler'));
+            });
+
+            xhr.addEventListener('abort', () => {
+                reject(new ApiError(0, 'Upload abgebrochen'));
+            });
+
+            xhr.open('POST', `${API_BASE}/media/upload`);
+            if (this.accessToken) {
+                xhr.setRequestHeader('Authorization', `Bearer ${this.accessToken}`);
+            }
+            xhr.send(formData);
+
+            // Return xhr for potential abort
+            xhr._resolve = resolve;
+            xhr._reject = reject;
+        });
+    }
+
+    /**
+     * Check for duplicate file before uploading
+     */
+    async checkDuplicate(sha256) {
+        return this.request(`/media/check-duplicate?sha256=${sha256}`);
+    }
+
+    /**
+     * Get media statistics (admin only)
+     */
+    async getMediaStats() {
+        return this.request('/media/stats/summary');
     }
 
     // Generator endpoints
